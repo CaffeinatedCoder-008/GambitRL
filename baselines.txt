@@ -1,0 +1,6 @@
+The baseline, found by hand coded methods for shield and intruder deployments is:
+
+Shield     random     stack      spread     weakest    adaptive  
+random     43.5%      13.0%      60.5%      2.0%       13.5%     
+even       52.5%      11.0%      73.0%      4.0%       14.5%     
+stack      32.5%      15.0%      50.0%      0.0%       25.0%
