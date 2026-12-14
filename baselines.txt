@@ -4,3 +4,51 @@ Shield     random     stack      spread     weakest    adaptive
 random     43.5%      13.0%      60.5%      2.0%       13.5%     
 even       52.5%      11.0%      73.0%      4.0%       14.5%     
 stack      32.5%      15.0%      50.0%      0.0%       25.0%
+
+On training Shield on 2000 episodes:
+episode    500  win rate 0.376  epsilon 0.392  states 1753
+episode   1000  win rate 0.396  epsilon 0.154  states 3139
+episode   1500  win rate 0.352  epsilon 0.060  states 4461
+episode   2000  win rate 0.340  epsilon 0.050  states 5659
+
+On training Shield on 20,000 episodes:
+episode    500  win rate 0.474  epsilon 0.911  states 1873
+episode   1000  win rate 0.480  epsilon 0.829  states 3316
+episode   1500  win rate 0.472  epsilon 0.755  states 4560
+episode   2000  win rate 0.518  epsilon 0.688  states 5709
+episode   2500  win rate 0.486  epsilon 0.626  states 6701
+episode   3000  win rate 0.500  epsilon 0.570  states 7662
+episode   3500  win rate 0.496  epsilon 0.519  states 8630
+episode   4000  win rate 0.508  epsilon 0.473  states 9630
+episode   4500  win rate 0.494  epsilon 0.431  states 10613
+episode   5000  win rate 0.468  epsilon 0.392  states 11512
+episode   5500  win rate 0.484  epsilon 0.357  states 12371
+episode   6000  win rate 0.514  epsilon 0.325  states 13096
+episode   6500  win rate 0.486  epsilon 0.296  states 13781
+episode   7000  win rate 0.518  epsilon 0.270  states 14359
+episode   7500  win rate 0.486  epsilon 0.246  states 14842
+episode   8000  win rate 0.516  epsilon 0.224  states 15330
+episode   8500  win rate 0.500  epsilon 0.204  states 15782
+episode   9000  win rate 0.510  epsilon 0.185  states 16187
+episode   9500  win rate 0.542  epsilon 0.169  states 16604
+episode  10000  win rate 0.544  epsilon 0.154  states 16995
+episode  10500  win rate 0.512  epsilon 0.140  states 17423
+episode  11000  win rate 0.498  epsilon 0.128  states 17796
+episode  11500  win rate 0.484  epsilon 0.116  states 18151
+episode  12000  win rate 0.504  epsilon 0.106  states 18498
+episode  12500  win rate 0.522  epsilon 0.096  states 18790
+episode  13000  win rate 0.530  epsilon 0.088  states 19136
+episode  13500  win rate 0.504  epsilon 0.080  states 19410
+episode  14000  win rate 0.496  epsilon 0.073  states 19661
+episode  14500  win rate 0.536  epsilon 0.066  states 19904
+episode  15000  win rate 0.516  epsilon 0.060  states 20162
+episode  15500  win rate 0.556  epsilon 0.055  states 20424
+episode  16000  win rate 0.478  epsilon 0.050  states 20725
+episode  16500  win rate 0.510  epsilon 0.050  states 20937
+episode  17000  win rate 0.500  epsilon 0.050  states 21149
+episode  17500  win rate 0.578  epsilon 0.050  states 21374
+episode  18000  win rate 0.544  epsilon 0.050  states 21584
+episode  18500  win rate 0.702  epsilon 0.050  states 21740
+episode  19000  win rate 0.732  epsilon 0.050  states 21818
+episode  19500  win rate 0.724  epsilon 0.050  states 21902
+episode  20000  win rate 0.710  epsilon 0.050  states 21969

@@ -17,36 +17,6 @@ def deploy_tower(state, tower_type, position):
     if state.shield_budget < config["cost"]:
         return False, "Insufficient Budget"
 
-    tower = Tower(
-        name=tower_type,
-        position=position,
-        cost=config["cost"],
-        max_health=config["health"],
-        damage=config["damage"],
-        attack_range=config["range"],
-        attack_interval=config["attack_interval"]
-    )
-
-    state.towers.append(tower)
-    state.shield_budget -= config["cost"]
-
-    return True, tower
-
-def deploy_tower(state, tower_type, position):
-    if state.phase != Phase.SHIELD_DEPLOYMENT:
-        return False, "Not Shield Deployment turn"
-
-    if tower_type not in Tower.TOWER_CONFIGS:
-        return False, "Invalid tower type"
-
-    config = Tower.TOWER_CONFIGS[tower_type]
-
-    if not is_valid_placement(state, position):
-        return False, "Invalid placement position"
-
-    if state.shield_budget < config["cost"]:
-        return False, "Insufficient Budget"
-
     if state.shield_wave_spending + config["cost"] > state.shield_wave_spending_cap:
         return False, "Shield wave spending cap exceeded"
 
