@@ -1,9 +1,9 @@
 The baseline, found by hand coded methods for shield and intruder deployments is:
 
 Shield     random     stack      spread     weakest    adaptive  
-random     43.5%      13.0%      60.5%      2.0%       13.5%     
-even       52.5%      11.0%      73.0%      4.0%       14.5%     
-stack      32.5%      15.0%      50.0%      0.0%       25.0%
+random     67.0%      32.0%      75.0%      5.5%       34.0%     
+even       69.0%      35.0%      80.5%      17.5%      35.5%     
+stack      54.5%      35.0%      67.0%      0.0%       43.5%   
 
 On training Shield on 2000 episodes:
 episode    500  win rate 0.376  epsilon 0.392  states 1753
@@ -52,3 +52,24 @@ episode  18500  win rate 0.702  epsilon 0.050  states 21740
 episode  19000  win rate 0.732  epsilon 0.050  states 21818
 episode  19500  win rate 0.724  epsilon 0.050  states 21902
 episode  20000  win rate 0.710  epsilon 0.050  states 21969
+
+
+On Evaluation Run 1:
+Shield	            Random	        Stack	        Spread	        Training avg	Weakest	        Adaptive
+Random baseline	    67.0	        32.0	        75.0	        58.0	        5.5	            34.0
+Even baseline	    69.0	        35.0	        80.5	        61.5	        17.5	        35.5
+Stack baseline	    54.5	        35.0	        67.0	        52.2	        0.0	            43.5
+Learned(mean of 5)	89.7 ± 3.7	    59.9 ± 14.5	    98.5 ± 1.7	    82.7	        40.3 ± 30.0	    52.5 ± 21.0
+
+Inferences > 1) All agents perform well against trained Intruder
+             2) Weakest Intruder is a formidable strategy, since Agent 1 always loses and Agent 2 wins 22.3% of the time, thoguh Agent 3 and 4 perform well.
+             3) Same for Adaptive Intruder.
+
+Layout	    All units on route 0	route 1	    route 2
+Agent 1	    0%	                    0%	        94%
+Agent 2 	0%	                    0%	        81%
+Agents 3/4	0%	                    81%	        81%
+Agent 5	    0%	                    43%	        81%
+
+Somehow, agents 3 and 4 independently learned the same best fit first move. Since, both of them defend all routes equally, weakest has to choose a route at random, meaning it doesn't win easily.
+On the other hand, other agents had a weak route that could be exploited.

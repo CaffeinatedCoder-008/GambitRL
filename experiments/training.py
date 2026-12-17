@@ -22,9 +22,9 @@ SEEDS = [0, 1, 2, 3, 4]
 
 
 BASELINES = {
-    "Random Shield": (43.5 + 13.0 + 60.5) / 3 / 100,
-    "Even Shield": (52.5 + 11.0 + 73.0) / 3 / 100,
-    "Stack Shield": (32.5 + 15.0 + 50.0) / 3 / 100,
+    "Random Shield": (67 + 32 + 75) / 3 / 100,
+    "Even Shield": (69 + 35 + 80.5) / 3 / 100,
+    "Stack Shield": (54.5 + 35 + 67) / 3 / 100,
 }
 
 EVAL_SEED_START = 10_000_000

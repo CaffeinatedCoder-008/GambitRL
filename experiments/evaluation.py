@@ -5,8 +5,10 @@ from agents.baseline import *
 from agents.scripted import *
 import numpy as np
 
-seed =0
+seed =44
 routes,obstacles = generate_map(seed = seed)
+EVAL_START_SEED = 10_000_000
+
 
 def run_episode(shield_class, intruder_class, seed):
     game = GameState(routes, obstacles, seed=seed)
@@ -39,10 +41,10 @@ def run_episode(shield_class, intruder_class, seed):
         "coins_spent": game.initial_shield_budget - game.shield_budget,
     }
 
-def evaluate(shield_class, intruder_class, episodes=200):
+def evaluate(shield_class, intruder_class, start_seed,episodes=200):
     results = [
-        run_episode(shield_class, intruder_class, seed)
-        for seed in range(episodes)
+        run_episode(shield_class, intruder_class,seed)
+        for seed in range(start_seed,start_seed+episodes)
     ]
 
     wins = [r for r in results if r["shield_won"]]
@@ -64,7 +66,7 @@ def print_matrix(episodes=200):
     for shield_name, shield_class in ALL_BASELINES.items():
         row = [shield_name.ljust(10)]
         for intruder_name, intruder_class in ALL_INTRUDERS.items():
-            stats = evaluate(shield_class, intruder_class, episodes)
+            stats = evaluate(shield_class, intruder_class, EVAL_START_SEED,episodes)
             row.append(f"{stats['win_rate'] * 100:.1f}%".ljust(10))
         print(*row)
 
