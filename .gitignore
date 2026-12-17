@@ -1,7 +1,6 @@
-
 __pycache__/
 *.py[cod]
-
+.pytest_cache/
 
 .venv/
 venv/
@@ -14,3 +13,7 @@ env/
 .env.*
 .DS_Store
 Thumbs.db
+
+# Trained Q-tables are large (~2 MB each) and can be rebuilt with experiments/training.py.
+# The numbers and figures they produce are kept in results/.
+models/*.pkl

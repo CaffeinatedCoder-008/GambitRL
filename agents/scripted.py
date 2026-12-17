@@ -1,5 +1,4 @@
 import random
-from environment.entities import Tower
 from environment.mechanics import deploy_intruder
 from environment.state import Phase
 
@@ -111,3 +110,8 @@ ALL_INTRUDERS = {
     for cls in (RandomIntruder, StackIntruder, SpreadIntruder,
                 WeakestRouteIntruder, AdaptiveIntruder)
 }
+
+# The Shield learns against these ...
+TRAINING_INTRUDERS = [RandomIntruder, StackIntruder, SpreadIntruder]
+# ... and is only tested (never trained) against these.
+HELD_OUT_INTRUDERS = [WeakestRouteIntruder, AdaptiveIntruder]

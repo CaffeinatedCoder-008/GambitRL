@@ -1,7 +1,6 @@
 import random
 
-from environment.state import GameState, Phase
-from environment.map_generator import generate_map
+from environment.state import Phase
 from environment.mechanics import is_valid_placement, deploy_tower
 from environment.entities import Tower
 
@@ -119,8 +118,11 @@ class ShieldAgent:
         self.epsilon = max(minimum, self.epsilon * decay)
 
 if __name__ == "__main__":
-    routes, obstacles = generate_map(44)
-    game = GameState(routes, obstacles, 44)
+    from config import MAP_SEED, load_map
+    from environment.state import GameState
+
+    routes, obstacles = load_map()
+    game = GameState(routes, obstacles, MAP_SEED)
     agent = ShieldAgent(game, seed=0)
 
     print(agent.get_state(game))

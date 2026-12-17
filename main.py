@@ -1,12 +1,13 @@
-from environment.map_generator import generate_map
+from config import MAP_SEED, load_map
 from environment.state import GameState
 from visualization.boards import draw_board
 
-routes, obstacles = generate_map(seed=44)
+routes, obstacles = load_map()
 
 state = GameState(
     routes=routes,
-    obstacles=obstacles
+    obstacles=obstacles,
+    seed=MAP_SEED
 )
 
 print("GambitRL Initialized")

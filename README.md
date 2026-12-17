@@ -51,81 +51,86 @@ The current values are configured in `environment/state.py`:
 
 Reward functions are defined in `environment/rewards.py`. The Intruder reward considers base damage and relative spending; the Shield reward is its negative. Terminal rewards provide an additional win/loss signal.
 
-## Agents and strategies
+Combat has an 80% hit chance (`hit_chance` in `state.py`), and towers target the intruder furthest along its route.
 
-The repository currently contains:
+## Agents
 
-- **Q-learning Shield agent** (`agents/shield.py`): uses a tabular Q-table, epsilon-greedy action selection, and the standard learning-rate/discount update.
-- **Scripted Intruders** (`agents/scripted.py`): random, stack, spread, weakest-route, and adaptive route-selection strategies.
-- **Baseline Shields** (`agents/baseline.py`): random, even-coverage, and stack placement strategies.
+- **Shield, learned** (`agents/shield.py`): tabular Q-learning. Actions are "place Flash/Tank on slot X" or
+  "end deployment". The state is a tuple of budget buckets, what stands on each of the 10 slots, base-health
+  bucket and wave number. `agents/learned.py` wraps a trained Q-table so it can be evaluated like any other Shield.
+- **Shield, baselines** (`agents/baselines.py`): random, even-spread and single-route-stack placement.
+- **Intruders, scripted** (`agents/scripted.py`): random, stack, spread (used for training), and
+  weakest-route and adaptive (held out: never trained against, only used for testing).
+- **Intruder, learned** (`agents/intruder.py`): not written yet (Week 3).
 
-The scripted and baseline agents provide opponents and reference strategies for evaluation. The learning implementation and training workflow are still under development.
+The Shield is trained against scripted Intruders first so that the environment stays stationary while one agent
+learns. Alternating and simultaneous two-agent training come after that.
 
-## Evaluation
+## Results so far
 
-`experiments/evaluation.py` runs episodes between baseline Shield strategies and scripted Intruder strategies and reports a matchup win-rate matrix. It also calculates average remaining base health and other summary statistics.
+Win rate of the Shield (%), 300 games per cell, on games never used in training
+(`results/baselines.csv`, `results/agents.csv`):
 
-## Visualisation
+| Shield | random | stack | spread | weakest (held out) | adaptive (held out) |
+|---|---|---|---|---|---|
+| Random placement | 57.0 | 27.7 | 73.7 | 3.3 | 30.0 |
+| Even spread | 68.0 | 33.3 | 79.0 | 10.0 | 31.7 |
+| Stack one route | 47.0 | 31.3 | 62.7 | 0.3 | 42.0 |
+| **Learned Shield** (mean ± sd of 5 agents) | **90.7 ± 3.7** | **63.3 ± 13.4** | **98.1 ± 1.8** | **40.7 ± 30.2** | **52.1 ± 22.8** |
 
-The project includes:
-
-- `visualization/boards.py` for a Matplotlib board view.
-- `visualization/pygame_renderer.py` for an interactive Pygame representation with deployment controls, wave progression, health bars, and a status panel.
+The standard error of each cell is about 2.5 points. Training curves for the learned Shield are in
+`results/figures/learning_curve.png`. The learned agents differ a lot against the held-out Intruders;
+`python -m experiments.layouts` shows why (the agents with the same balanced two-Tank opening do best).
+Running notes are in `docs/notes.md`.
 
 ## Repository layout
 
 ```text
 GambitRL/
-├── agents/
-│   ├── baseline.py
-│   ├── intruder.py
-│   ├── scripted.py
-│   └── shield.py
-├── environment/
-│   ├── entities.py
-│   ├── game.py
-│   ├── map_generator.py
-│   ├── mechanics.py
-│   ├── rewards.py
-│   └── state.py
-├── experiments/
-│   ├── evaluation.py
-│   └── training.py
-├── visualization/
-│   ├── boards.py
-│   └── pygame_renderer.py
-├── main.py
-└── baselines.txt
+├── config.py            map seed, evaluation seeds, folders (the one place to change them)
+├── agents/              shield.py, baselines.py, scripted.py, learned.py, intruder.py
+├── environment/         entities.py, map_generator.py, mechanics.py, rewards.py, state.py
+├── experiments/         training.py, evaluation.py, evaluate_agents.py, layouts.py, plots.py
+├── visualization/       boards.py (Matplotlib), pygame_renderer.py (playable game)
+├── tests/               pytest tests
+├── models/              trained Q-tables (*.pkl, not tracked by git)
+├── results/             CSV tables, learning curves, figures
+├── docs/notes.md        running notes
+└── main.py              prints the setup and draws the board
 ```
 
 ## Running the project
 
-Run commands from the directory containing the `GambitRL` folder so that package imports such as `environment` and `agents` resolve correctly.
-
-For the initial board view:
+Install the packages once:
 
 ```bash
-python -m GambitRL.main
+pip install -r requirements.txt
 ```
 
-For baseline matchup evaluation, run from inside the `GambitRL` directory:
+Run everything from the repository root (the folder that contains `config.py`):
 
-```bash
-python -m experiments.evaluation
-```
+| What | Command |
+|---|---|
+| Train agents (one per seed) | `python -m experiments.training --seeds 0-4 --episodes 200000` |
+| Baselines vs every scripted Intruder | `python -m experiments.evaluation` |
+| Test every trained agent | `python -m experiments.evaluate_agents` |
+| See what each agent builds in wave 1 | `python -m experiments.layouts` |
+| Draw the learning curve | `python -m experiments.plots` |
+| Play the game | `python -m visualization.pygame_renderer` |
+| Run the tests | `python -m pytest` |
 
-The visual game can be launched with:
+Training seeds are independent, so several terminals can each train a different range
+(for example `--seeds 5-10` in one and `--seeds 11-16` in another).
 
-```bash
-python -m visualization.pygame_renderer
-```
+## Seeds and the map
 
-Install the required third-party packages if they are not already available:
+Every script gets the map and the evaluation seeds from `config.py`. A Q-table is only valid on the map it
+was trained on, so the playable game, training and evaluation must all use the same one. A test checks that
+no other file chooses its own map. Evaluation games start at `EVAL_SEED_START`, above every training seed,
+so no agent is tested on a game it trained on.
 
-```bash
-pip install pygame matplotlib numpy
-```
+## Status
 
-## Current development status
-
-The repository contains the core grid environment, entity definitions, game mechanics, reward functions, baseline strategies, a tabular Q-learning Shield agent, evaluation code, and visualisation code. The training workflow is not yet implemented in the supplied project files. Further work includes completing and validating training, evaluating learned behaviour against the scripted baselines, and refining the multi-agent learning setup.
+Done: environment, baselines, scripted Intruders, tabular Q-learning Shield, multi-seed training and
+evaluation, playable game. Next: train many more agents to test why some generalise (see `docs/notes.md`),
+a Gymnasium wrapper, the learning Intruder, and alternating / simultaneous training.

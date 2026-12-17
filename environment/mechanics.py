@@ -278,6 +278,7 @@ def start_next_wave(state):
     state.intruders.clear()
     state.wave_spending = 0
     state.shield_wave_spending = 0
+    state.base_damage_by_route = [0] * len(state.routes)   # damage report covers one wave
 
     state.wave_spending_cap = int(
         state.epsilon * state.initial_intruder_budget

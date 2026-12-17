@@ -3,7 +3,7 @@ import random
 import pygame
 
 from environment.entities import Intruder, Tower
-from environment.map_generator import generate_map
+from config import load_map
 from environment.mechanics import (
     check_episode_status,
     combat_tick,
@@ -14,8 +14,7 @@ from environment.mechanics import (
 )
 from environment.state import GameState, Phase
 
-MAP_SEED = 42
-COMBAT_SEED = 42
+COMBAT_SEED = 42   # controls hits and misses; same seed = same replay
 
 WIDTH, HEIGHT = 1200, 800
 ROWS = COLS = 7
@@ -61,7 +60,7 @@ font_body = pygame.font.SysFont("arial", 17)
 font_small = pygame.font.SysFont("arial", 14)
 font_cell = pygame.font.SysFont("arial", 13, bold=True)
 
-routes, obstacles = generate_map(seed=MAP_SEED)
+routes, obstacles = load_map()   # same map the agents train on (see config.py)
 
 state = GameState(routes, obstacles)
 combat_rng = random.Random(COMBAT_SEED)

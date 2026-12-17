@@ -1,0 +1,4 @@
+# One line-ending style in the repo, so Windows and Linux edits don't show up as changes.
+* text=auto
+*.png binary
+*.pkl binary

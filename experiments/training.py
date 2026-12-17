@@ -1,33 +1,26 @@
+"""Train Shield agents with tabular Q-learning against the scripted training Intruders.
+
+    python -m experiments.training --seeds 5-29 --episodes 200000
+
+Each training seed gives one agent, saved to models/shield_q_seed<N>.pkl. Its learning
+curve goes to results/curves/. Seeds are independent, so you can run several terminals
+at once, each with a different --seeds range (for example 5-10, 11-16, ...).
+"""
+
+import argparse
 import json
 import pickle
 import random
 
-import matplotlib.pyplot as plt
-import numpy as np
-
+from config import (CURVES_DIR, EVAL_SEED_START, INTRUDER_SEED_OFFSET, MODELS_DIR,
+                    TRAIN_SEED_STRIDE, load_map)
 from environment.state import GameState, Phase
-from environment.map_generator import generate_map
 from environment.mechanics import resolve_wave, start_next_wave
 from environment.rewards import shield_wave_reward, terminal_reward
 from agents.shield import ShieldAgent
-from agents.scripted import RandomIntruder, StackIntruder, SpreadIntruder
+from agents.scripted import TRAINING_INTRUDERS
 
-TRAIN_INTRUDERS = [RandomIntruder, StackIntruder, SpreadIntruder]
-MAP_SEED = 44
-routes, obstacles = generate_map(MAP_SEED)
-
-EPISODES = 200_000
-REPORT_EVERY = 1_000
-SEEDS = [0, 1, 2, 3, 4]
-
-
-BASELINES = {
-    "Random Shield": (67 + 32 + 75) / 3 / 100,
-    "Even Shield": (69 + 35 + 80.5) / 3 / 100,
-    "Stack Shield": (54.5 + 35 + 67) / 3 / 100,
-}
-
-EVAL_SEED_START = 10_000_000
+routes, obstacles = load_map()
 
 
 def play_training_episode(agent, intruder, seed):
@@ -82,9 +75,9 @@ def train(episodes=20000, report_every=1000, seed=0):
     wins = 0
     for episode in range(episodes):
         # Every training seed gets its own range of game seeds, so runs differ.
-        game_seed = seed * 1_000_000 + episode
-        intruder_class = chooser.choice(TRAIN_INTRUDERS)
-        intruder = intruder_class(game_seed + 10_000)
+        game_seed = seed * TRAIN_SEED_STRIDE + episode
+        intruder_class = chooser.choice(TRAINING_INTRUDERS)
+        intruder = intruder_class(game_seed + INTRUDER_SEED_OFFSET)
 
         wins += play_training_episode(agent, intruder, game_seed)
         agent.decay_epsilon(decay)
@@ -92,59 +85,55 @@ def train(episodes=20000, report_every=1000, seed=0):
         if (episode + 1) % report_every == 0:
             win_rates.append(wins / report_every)
             print(f"seed {seed}  episode {episode + 1:>6}  win rate {wins / report_every:.3f}  "
-                  f"epsilon {agent.epsilon:.3f}  states {len(agent.q_table)}")
+                  f"epsilon {agent.epsilon:.3f}  states {len(agent.q_table)}", flush=True)
             wins = 0
 
     return agent, win_rates
 
 
 def train_many(seeds, episodes, report_every):
+    """Train one agent per seed. Everything is saved as each seed finishes, so a crash
+    never loses the runs that already completed."""
+    if episodes > TRAIN_SEED_STRIDE:
+        raise ValueError("Too many episodes: one seed's games would overlap the next seed's")
+    if max(seeds) * TRAIN_SEED_STRIDE + episodes >= EVAL_SEED_START:
+        raise ValueError("Training games would overlap the evaluation seeds; "
+                         "raise EVAL_SEED_START in config.py")
+
+    MODELS_DIR.mkdir(exist_ok=True)
+    CURVES_DIR.mkdir(parents=True, exist_ok=True)
+    curves_file = CURVES_DIR / f"curves_seeds_{min(seeds)}-{max(seeds)}.json"
+
     curves = []
     for seed in seeds:
         agent, win_rates = train(episodes, report_every, seed)
         curves.append(win_rates)
 
-        with open(f"shield_q_seed{seed}.pkl", "wb") as f:     # keep every trained agent
+        with open(MODELS_DIR / f"shield_q_seed{seed}.pkl", "wb") as f:
             pickle.dump(agent.q_table, f)
 
-        with open("training_curves.json", "w") as f:          # saved after each seed, so a
-            json.dump({"report_every": report_every,          # crash never loses finished runs
-                       "seeds": seeds[:len(curves)],
+        with open(curves_file, "w") as f:
+            json.dump({"report_every": report_every,
+                       "episodes": episodes,
+                       "seeds": list(seeds[:len(curves)]),
                        "curves": curves}, f)
     return curves
 
 
-def moving_average(values, window):
-    kernel = np.ones(window) / window
-    return np.convolve(values, kernel, mode="valid")
-
-
-def plot_curves(curves, report_every, window=5, filename="training_curves.png"):
-    curves = np.array(curves)                       # shape: (seeds, checkpoints)
-    smooth = np.array([moving_average(c, window) for c in curves])
-    x = (np.arange(smooth.shape[1]) + window) * report_every / 1000   # thousands of episodes
-
-    mean = smooth.mean(axis=0)
-    low, high = smooth.min(axis=0), smooth.max(axis=0)
-
-    plt.figure(figsize=(8, 5))
-    plt.fill_between(x, low, high, alpha=0.25, label="min-max over seeds")
-    plt.plot(x, mean, linewidth=2, label=f"learned Shield (mean of {len(curves)} seeds)")
-
-    for name, value in BASELINES.items():
-        plt.axhline(value, linestyle="--", linewidth=1, color="gray")
-        plt.text(x[-1], value, f" {name}", va="center", fontsize=8, color="gray")
-
-    plt.xlabel("Training episodes (thousands)")
-    plt.ylabel("Win rate vs training Intruders")
-    plt.title(f"Learning curve ({window}-point moving average)")
-    plt.ylim(0, 1)
-    plt.legend(loc="lower right")
-    plt.tight_layout()
-    plt.savefig(filename, dpi=150)       # save BEFORE show, or the image is blank
-    plt.show()
+def parse_seeds(text):
+    """'5-29' -> [5, ..., 29];  '0,1,4' -> [0, 1, 4]"""
+    if "-" in text:
+        first, last = text.split("-")
+        return list(range(int(first), int(last) + 1))
+    return [int(part) for part in text.split(",")]
 
 
 if __name__ == "__main__":
-    curves = train_many(SEEDS, EPISODES, REPORT_EVERY)
-    plot_curves(curves, REPORT_EVERY)
+    parser = argparse.ArgumentParser(description=__doc__,
+                                     formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--seeds", default="0", help="e.g. 5-29 or 0,1,4")
+    parser.add_argument("--episodes", type=int, default=200_000)
+    parser.add_argument("--report-every", type=int, default=1_000)
+    args = parser.parse_args()
+
+    train_many(parse_seeds(args.seeds), args.episodes, args.report_every)

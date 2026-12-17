@@ -1,22 +1,29 @@
-from environment.state import GameState,Phase
-from environment.map_generator import generate_map
-from environment.mechanics import resolve_wave,start_next_wave
-from agents.baseline import *
-from agents.scripted import *
+"""Play Shields against scripted Intruders and measure the win rate.
+
+    python -m experiments.evaluation        baselines x all Intruders -> results/baselines.csv
+"""
+
+import csv
+
 import numpy as np
 
-seed =44
-routes,obstacles = generate_map(seed = seed)
-EVAL_START_SEED = 10_000_000
+from config import EVAL_SEED_START, INTRUDER_SEED_OFFSET, RESULTS_DIR, load_map
+from environment.state import GameState, Phase
+from environment.mechanics import resolve_wave, start_next_wave
+from agents.baselines import ALL_BASELINES
+from agents.scripted import ALL_INTRUDERS
+
+routes, obstacles = load_map()
 
 
 def run_episode(shield_class, intruder_class, seed):
+    """Play one full game and report what happened."""
     game = GameState(routes, obstacles, seed=seed)
     shield = shield_class(game, seed)
-    intruder = intruder_class(seed+1000)
+    intruder = intruder_class(seed + INTRUDER_SEED_OFFSET)
 
     result = None
-    for _ in range(1000):
+    for _ in range(1000):                          # safety net against infinite loops
         if game.phase == Phase.SHIELD_DEPLOYMENT:
             shield.play_turn(game)
 
@@ -41,10 +48,12 @@ def run_episode(shield_class, intruder_class, seed):
         "coins_spent": game.initial_shield_budget - game.shield_budget,
     }
 
-def evaluate(shield_class, intruder_class, start_seed,episodes=200):
+
+def evaluate(shield_class, intruder_class, start_seed=EVAL_SEED_START, episodes=300):
+    """Play `episodes` games on seeds start_seed ... start_seed+episodes-1."""
     results = [
-        run_episode(shield_class, intruder_class,seed)
-        for seed in range(start_seed,start_seed+episodes)
+        run_episode(shield_class, intruder_class, seed)
+        for seed in range(start_seed, start_seed + episodes)
     ]
 
     wins = [r for r in results if r["shield_won"]]
@@ -60,15 +69,36 @@ def evaluate(shield_class, intruder_class, start_seed,episodes=200):
         "coins_per_win": coins_per_win,
     }
 
-def print_matrix(episodes=200):
-    print("Shield".ljust(10), *[name.ljust(10) for name in ALL_INTRUDERS])
 
+def baseline_matrix(episodes=300, start_seed=EVAL_SEED_START):
+    """Every baseline Shield against every scripted Intruder, as a list of rows."""
+    rows = []
     for shield_name, shield_class in ALL_BASELINES.items():
-        row = [shield_name.ljust(10)]
         for intruder_name, intruder_class in ALL_INTRUDERS.items():
-            stats = evaluate(shield_class, intruder_class, EVAL_START_SEED,episodes)
-            row.append(f"{stats['win_rate'] * 100:.1f}%".ljust(10))
-        print(*row)
+            stats = evaluate(shield_class, intruder_class, start_seed, episodes)
+            rows.append({"shield": shield_name, "intruder": intruder_name,
+                         "episodes": episodes, **stats})
+    return rows
+
+
+def write_csv(rows, path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "w", newline="") as f:
+        writer = csv.DictWriter(f, fieldnames=list(rows[0].keys()))
+        writer.writeheader()
+        writer.writerows(rows)
+
+
+def print_matrix(rows):
+    intruders = list(ALL_INTRUDERS)
+    print("Shield".ljust(10), *[name.ljust(10) for name in intruders])
+    for shield_name in ALL_BASELINES:
+        cells = {r["intruder"]: r["win_rate"] for r in rows if r["shield"] == shield_name}
+        print(shield_name.ljust(10), *[f"{cells[n] * 100:.1f}%".ljust(10) for n in intruders])
+
 
 if __name__ == "__main__":
-    print_matrix()
+    rows = baseline_matrix()
+    print_matrix(rows)
+    write_csv(rows, RESULTS_DIR / "baselines.csv")
+    print("saved results/baselines.csv")

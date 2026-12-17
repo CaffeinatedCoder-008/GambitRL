@@ -1,3 +1,6 @@
 numpy
-pygame
+pandas
+scipy
 matplotlib
+pygame
+pytest

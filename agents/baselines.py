@@ -72,13 +72,13 @@ ALL_BASELINES = {
 }
 
 if __name__ == "__main__":
-    from environment.map_generator import generate_map
+    from config import load_map
     from environment.state import GameState
 
-    routes, obstacles = generate_map(44)
+    routes, obstacles = load_map()
 
     for name, cls in ALL_BASELINES.items():
-        game = GameState(routes, obstacles, 44)
+        game = GameState(routes, obstacles, 1)
         shield = cls(game, seed=1)
         shield.play_turn(game)
         print(name.ljust(7), [(t.name, t.position) for t in game.towers],
