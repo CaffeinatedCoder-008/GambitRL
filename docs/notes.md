@@ -84,3 +84,19 @@ Somehow, agents 3 and 4 independently learned the same best fit first move. Sinc
 
 On the other hand, other agents had a weak route that could be exploited.
 
+agent_seed,random,stack,spread,weakest,adaptive
+0,0.8833333333333333,0.5333333333333333,0.95,0.0,0.33
+1,0.87,0.4766666666666667,0.98,0.24,0.3233333333333333
+2,0.9433333333333334,0.7766666666666666,0.9933333333333333,0.7,0.7866666666666666
+3,0.95,0.76,0.99,0.7,0.7466666666666667
+4,0.89,0.6166666666666667,0.99,0.39666666666666667,0.42
+
+            agent_seed  tower
+coordinate                   
+(1, 2)               6      6
+(1, 5)              15     15
+(2, 5)               1      1
+(3, 5)               8      8
+(4, 1)               1      1
+(5, 1)               8      8
+(5, 4)              24     24

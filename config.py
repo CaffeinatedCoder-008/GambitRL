@@ -1,9 +1,3 @@
-"""Settings shared by every script.
-
-Change a value here and nowhere else. Several past bugs came from the same setting
-(the map seed, the evaluation seeds) being written in more than one file.
-"""
-
 from pathlib import Path
 
 from environment.map_generator import generate_map

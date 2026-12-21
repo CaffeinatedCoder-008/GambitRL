@@ -1,12 +1,3 @@
-"""Train Shield agents with tabular Q-learning against the scripted training Intruders.
-
-    python -m experiments.training --seeds 5-29 --episodes 200000
-
-Each training seed gives one agent, saved to models/shield_q_seed<N>.pkl. Its learning
-curve goes to results/curves/. Seeds are independent, so you can run several terminals
-at once, each with a different --seeds range (for example 5-10, 11-16, ...).
-"""
-
 import argparse
 import json
 import pickle

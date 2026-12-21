@@ -12,7 +12,7 @@ from agents.learned import list_model_seeds, load_q_table, make_learned_shield
 from agents.scripted import ALL_INTRUDERS
 from experiments.evaluation import evaluate
 
-EPISODES = 300
+EPISODES = 1000
 
 
 def evaluate_agents(episodes=EPISODES, start_seed=EVAL_SEED_START):

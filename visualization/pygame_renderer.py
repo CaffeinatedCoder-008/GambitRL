@@ -1,9 +1,9 @@
 import random
-
+import argparse
 import pygame
 
 from environment.entities import Intruder, Tower
-from config import load_map
+from config import load_map, MODELS_DIR
 from environment.mechanics import (
     check_episode_status,
     combat_tick,
@@ -13,9 +13,11 @@ from environment.mechanics import (
     start_next_wave,
 )
 from environment.state import GameState, Phase
+from agents.learned import load_learned_shield,describe_action
+from agents.shield import ShieldAgent
 
-COMBAT_SEED = 42   # controls hits and misses; same seed = same replay
-
+COMBAT_SEED = 44   
+ai_shield = None
 WIDTH, HEIGHT = 1200, 800
 ROWS = COLS = 7
 CELL_SIZE = 72
@@ -25,6 +27,9 @@ BOARD_X, BOARD_Y = 55, 135
 HUD_X, HUD_Y = 610, 105
 HUD_WIDTH, HUD_HEIGHT = 545, 625
 
+AI_INTERVAL_MS = 700
+AI_ELAPSED_MS = 0
+last_action = None
 COMBAT_INTERVAL_MS = 550
 FAST_COMBAT_INTERVAL_MS = 100
 
@@ -32,22 +37,39 @@ FLASH_COST = Tower.TOWER_CONFIGS["Flash"]["cost"]
 TANK_COST = Tower.TOWER_CONFIGS["Tank"]["cost"]
 MELEE_COST = Intruder.INTRUDER_CONFIGS["Melee"]["cost"]
 
-BACKGROUND = (24, 26, 32)
-PANEL = (35, 38, 47)
-PANEL_BORDER = (67, 72, 84)
-CELL_COLOUR = (48, 52, 62)
-GRID_COLOUR = (83, 89, 102)
-WHITE = (238, 240, 245)
-MUTED = (160, 167, 180)
-GREEN = (65, 190, 115)
-RED = (220, 75, 80)
-YELLOW = (245, 205, 85)
-FLASH_COLOUR = (75, 205, 225)
-TANK_COLOUR = (180, 185, 198)
-DEAD_TOWER_COLOUR = (83, 86, 94)
-INTRUDER_COLOUR = (235, 105, 105)
-OBSTACLE_COLOUR = (105, 109, 118)
-ROUTE_COLOURS = [(65, 140, 220), (225, 155, 65), (160, 105, 215)]
+# ── SYNTHWAVE THEME ──────────────────────────
+
+# Core interface
+BACKGROUND = (23, 22, 37)
+PANEL = (36, 34, 56)
+PANEL_BORDER = (72, 64, 95)
+
+CELL_COLOUR = (48, 44, 73)
+GRID_COLOUR = (81, 75, 112)
+
+WHITE = (245, 239, 250)
+MUTED = (166, 160, 197)
+
+# Status indicators
+GREEN = (124, 232, 194)
+RED = (255, 100, 140)
+YELLOW = (255, 198, 109)
+
+# Tower colours
+FLASH_COLOUR = (101, 221, 232)
+TANK_COLOUR = (182, 165, 232)
+DEAD_TOWER_COLOUR = (105, 100, 124)
+
+# Game entities
+INTRUDER_COLOUR = (255, 100, 140)
+OBSTACLE_COLOUR = (91, 85, 116)
+
+# Routes
+ROUTE_COLOURS = [
+    (101, 221, 232),   # Cyan
+    (255, 141, 181),   # Neon Pink
+    (182, 138, 255),   # Violet
+]
 
 pygame.init()
 screen = pygame.display.set_mode((WIDTH, HEIGHT))
@@ -70,6 +92,20 @@ last_message = "Select a valid cell and deploy your towers."
 combat_elapsed_ms = 0
 terminal_result = None
 fast_combat = False
+
+def ai_action(game):
+    global last_action, last_message
+    if ai_shield is None:
+        return
+    result = ai_shield.act_once(game) 
+    if result is not None:
+        action, known = result
+        
+        if action == ('END_DEPLOYMENT',):
+            last_action = "Shield deployment finished"
+        else:
+            last_action = describe_action(action)
+
 
 def draw_text(surface, text, font, colour, position):
     image = font.render(str(text), True, colour)
@@ -196,8 +232,7 @@ PHASE_NAMES = {
 }
 
 def draw_phase_controls(x, y):
-    """Draw the instructions for the current phase. Returns the next free y."""
-    if state.phase == Phase.SHIELD_DEPLOYMENT:
+    if state.phase == Phase.SHIELD_DEPLOYMENT and ai_shield is None:
         lines = [
             (f"1  Flash tower       {FLASH_COST} coins", font_body, FLASH_COLOUR),
             (f"2  Tank tower        {TANK_COST} coins", font_body, TANK_COLOUR),
@@ -205,6 +240,11 @@ def draw_phase_controls(x, y):
             ("Click a valid cell, then press 1 or 2.", font_small, MUTED),
             ("ENTER: finish deployment", font_small, YELLOW),
         ]
+    elif state.phase == Phase.SHIELD_DEPLOYMENT and ai_shield is not None:
+        lines = [
+                    ("Shield AI is placing units, please stand by !", font_body, WHITE),
+                    (f"Last AI Action        {last_action}", font_body, MUTED),
+                ]
     elif state.phase == Phase.INTRUDER_DEPLOYMENT:
         lines = [
             ("1 / 2 / 3  Select route", font_body, YELLOW),
@@ -244,9 +284,10 @@ def draw_hud():
     x = HUD_X + 25
     y = HUD_Y + 20
 
-    draw_text(screen, "GAMBITRL", font_title, WHITE, (x, y))
-    draw_text(screen, f"WAVE {state.wave_number} / {state.max_waves}",
-              font_heading, YELLOW, (HUD_X + 365, y + 8))
+    if ai_shield is None:
+        draw_text(screen, "GAMBITRL (Human v Human Mode)", font_title, WHITE, (x, y))
+    else:
+        draw_text(screen, "GAMBITRL (Human v AI Mode)", font_title, WHITE, (x, y))
     y += 55
 
     draw_text(screen, PHASE_NAMES[state.phase], font_heading, GREEN, (x, y))
@@ -354,6 +395,8 @@ def handle_key(key):
     global selected_route, last_message, fast_combat
 
     if state.phase == Phase.SHIELD_DEPLOYMENT:
+        if ai_shield is not None:
+            return
         if key == pygame.K_1:
             deploy_selected_tower("Flash")
         elif key == pygame.K_2:
@@ -385,8 +428,7 @@ def handle_key(key):
             restart_episode()
 
 def main():
-    global selected_cell, combat_elapsed_ms
-
+    global selected_cell, combat_elapsed_ms, AI_ELAPSED_MS    
     running = True
     while running:
         dt = clock.tick(60)
@@ -415,9 +457,24 @@ def main():
                 combat_elapsed_ms -= interval
                 resolve_one_combat_tick()
 
+        if ai_shield is not None and state.phase == Phase.SHIELD_DEPLOYMENT:
+            AI_ELAPSED_MS += dt
+            if AI_ELAPSED_MS >= AI_INTERVAL_MS:
+                AI_ELAPSED_MS = 0
+                ai_action(state)
+        else:
+            AI_ELAPSED_MS = 0
         draw_frame()
 
     pygame.quit()
 
 if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Play GambitRL")
+    parser.add_argument("--agent", type=int, default=None,
+                        help="seed of a trained Shield in models/ (omit for two human players)")
+    args = parser.parse_args()
+
+    if args.agent is not None:
+        ai_shield = load_learned_shield(args.agent, state)
+        
     main()
