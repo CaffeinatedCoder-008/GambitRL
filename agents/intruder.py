@@ -47,7 +47,7 @@ class IntruderAgent:
         return (
             self.game.intruder_budget // 25,
             self._can_spend() // 30,
-            *(tuple(min(int(value//15),3) for value in self._route_defence())),
+            *(tuple(min(int(value//10),5) for value in self._route_defence())),
             self.game.base_health // 25,
             min(self.game.wave_number, 5),
             *self._history_buckets()
