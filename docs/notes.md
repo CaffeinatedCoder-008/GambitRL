@@ -100,3 +100,54 @@ coordinate
 (4, 1)               1      1
 (5, 1)               8      8
 (5, 4)              24     24
+
+NEW METRIC: EXPLOITABILITY
+Freeze a shield agent, (Set epsilon=0) and then train an intruder on that agent. Agents with more susceptible strategies will tend to fail more often than a robust policy, given no. of episodes and the intruder remains same.
+
+Exploitability of Shield Agent 10 (The Agent that lost consistently to Weakest Route Intruder) -> Win Rate should increase as the policy converges to something similiar to that of Weakest Route
+
+Episode Count       Win Rate
+2k                  35.5%
+20k                 61.5%
+60k                 74.2%
+100k                82.1%
+200k                81.5%
+
+Shield 6 was considerably more robust in training against scripted Intruder
+
+2k                  6.2%
+20k                 15.3%
+60k                 29.6%
+100k                19.5%
+200k                18.9%
+
+PSRO:
+1) Intruder mixture: [0.         0.         0.         0.         0.14312911 0.
+ 0.25559482 0.60127607 0.        ]
+Shield mixture: [0.         0.         0.         0.         0.05960759 0.
+ 0.         0.05873182 0.88166059]
+Intruder game value: -0.11721529916450477
+Shield game value: -0.11721529916450475
+
+=======================================================
+PSRO ITERATION 1 RESULTS
+=======================================================
+Previous game value:       -0.117215
+New Intruder payoff:       1.796244
+New Shield payoff:         0.096578
+Intruder BR advantage:     1.913459
+Shield BR advantage:       -0.020637
+Estimated Nash gap:        1.892822
+=======================================================
+
+2)
+=======================================================
+PSRO ITERATION 2 RESULTS
+=======================================================
+Previous game value:       -0.073157
+New Intruder payoff:       1.797147
+New Shield payoff:         0.270401
+Intruder BR advantage:     1.870304
+Shield BR advantage:       0.197244
+Estimated Nash gap:        2.067548
+=======================================================

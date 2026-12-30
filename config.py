@@ -8,6 +8,9 @@ MODELS_DIR = PROJECT_ROOT / "models"            # trained Q-tables (*.pkl, not i
 RESULTS_DIR = PROJECT_ROOT / "results"          # CSVs, curves and figures (in git)
 CURVES_DIR = RESULTS_DIR / "curves"
 FIGURES_DIR = RESULTS_DIR / "figures"
+POPULATION_DIR = PROJECT_ROOT/"population"
+INTRUDERS_DIR = POPULATION_DIR/"Intruders"
+SHIELDS_DIR = POPULATION_DIR/"Shields"
 
 # --- the map every agent is trained and tested on -------------------------------
 MAP_SEED = 44

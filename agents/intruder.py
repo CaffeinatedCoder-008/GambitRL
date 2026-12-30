@@ -85,6 +85,8 @@ class IntruderAgent:
     
             self.q_table[(state, action)] = old_value + self.alpha * (target - old_value)
 
+    def decay_epsilon(self,decay=0.995,minimum=0.05):
+         self.epsilon = max(minimum,(self.epsilon*decay))
 
 if __name__ == "__main__":
     from config import MAP_SEED, load_map
